@@ -21,41 +21,50 @@ format:
 resources:
   - assets/helper.js
 title-slide-attributes:
-  data-notes: "[1] iClicker Cloud open<br>[2] Encourage questions: if one student has a question, likely others do too.<br>[3] Connect my logitech highlighter<br>[4] Connect my writing notepad to the laptop"
+  data-notes: "[1] iClicker Cloud open<br>[2] Encourage questions: if one student has a question, likely others do too.<br>[3] Connect my logitech highlighter<br>[4] Connect my writing notepad to the laptop<br>[5] Before class, at home (large image, not on classroom wifi): docker pull ttimbers/dsci-522-individual-assignment-quarto-r:86552dd<br>[6] Before class: start Docker Desktop. Log in to github.com in the browser. Have the demo repository from lecture 5 cloned (dsci522-scripts-validation-demo).<br>[7] Before class: check that my GitHub account has no repository called dsci522-ia3-quarto yet (pick another name if it does).<br>[8] Demo from the IA3 page with the R template: RStudio at localhost:8787, username rstudio, password password.<br>Time plan (70 min):<br>0 to 5: recap, what __name__ does<br>5 to 12: why not Word, reports powered by code, IA3 overview<br>12 to 22: demo, IA3 steps 1 to 3 (repository, docker compose up, script)<br>22 to 52: demo, IA3 step 4 (the 7 edits)<br>52 to 60: demo, render to HTML and PDF, push<br>60 to 66: optional bonus, GitHub Actions, clean up<br>66 to 70: Milestone 3 tips, readings"
 ---
 
-# 📜 Recap from non-interactive scripts
+# Recap: non-interactive scripts
 
 ## Recap: What is `__main__`?
 
 `__name__` is a special built-in variable in Python. The value of `__name__` depends on how the Python file is being executed:
 
-* When you run the script directly: `_name__` == "__main__"
+* When you run the script directly: `__name__` == "__main__"
 * When you import the script as a module: `__name__` == the module's name (filename without `.py`)
 
-## Try it out yourself! 👩‍💻
+## Try it out yourself! {style="font-size: 0.8em;"}
 
-::: {.smaller style="font-size: 0.8em;"}
-Let's use the same repostiory as we have been using in the past 2 lectures:
+Use the same repository as last lecture:
 
-1. Clone the repository if you have not yet done so:
+1. Clone it if you have not yet done so, then `uv sync`:
 
 ```bash
-git clone https://github.com/skysheng7/DSCI522_data_validation_demo.git
+git clone https://github.com/skysheng7/dsci522-scripts-validation-demo.git
+cd dsci522-scripts-validation-demo
+uv sync
 ```
-* If you already cloned this repository last time, please `git pull` to get the latest updates.
 
-2. You can open this folder with any IDE or your choice. You do not neccessarily need to do `docker compose up` to launch the container. 
+2. Go to the `scripts` folder and run both scripts:
 
-3. Go to the `scripts` directory, and run the `main_test.py` script. 
+```bash
+cd scripts
+uv run python main_test.py
+uv run python import_main_test.py
+```
 
-4. Run the `import_main_test.py` script. 
+3. Observe the outputs.
 
-5. Observe the outputs.
+::: {.notes}
+If you already cloned it last lecture: `git pull` first. No Docker needed for this one.
 
+Expected output:
+
+- `main_test.py`: `__name__ is: __main__`, then `Running as main script` and `Hello from my_function!`
+- `import_main_test.py`: only `__name__ is: main_test`. The code under `if __name__ == "__main__":` did not run.
 :::
 
-## Run the scripts and observe how `__name__` changes depending on how the script is being executed.
+## Run the scripts and observe how `__name__` changes depending on how the script is being executed
 
 ::: {.smaller style="font-size: 0.8em;"}
 
@@ -64,80 +73,116 @@ git clone https://github.com/skysheng7/DSCI522_data_validation_demo.git
 ```python
 print(f"__name__ is: {__name__}")
 
+
 def my_function():
     print("Hello from my_function!")
+
 
 if __name__ == "__main__":
     print("Running as main script")
     my_function()
 ```
 
- `import_main_test.py` script
+`import_main_test.py` script
+
 ```python
 import main_test
 ```
 
 :::
 
+::: {.notes}
+Why it matters: next week, a test file imports the functions from your scripts. Without the main guard, importing a script would also run the whole analysis.
+:::
 
 ## Today's topic: Reproducible reports
 
 ![](images/otter_quarto.jpg){width="3600px" style="margin-bottom: 0px;"}
 
-# What You See Is What You Get (WYSIWYG) editors
+# What could go wrong in a Word report?
 
-Do you have any complains with Microsoft Word documents? 😅
+## Your supervisor asks for one more figure, at the top
 
-## Reproducible reports powered by code
-
-* You are very familiar with ***R Markdown*** & ***Jupyter*** already. 
-
-* You might have used ***LaTeX*** in the past. 
-
-* Today we will talk about ***Quarto***! All of the slides, website you have seeen in this course are built with Quarto!
-    * Why we use ***Quarto*** over ***LaTeX***? 🤔
-
-## Converting Jupyter Notebooks to Quarto
-
-:::{.smaller style="font-size: 0.8em;"}
-1. Install quarto in your conda environment if you have not yet done so.
-
-```bash
-conda install quarto
-```
-
-* Note: Please remember to redo conda lock of your enviornment, rebuild docker image after instaling quarto.
-* If you are running things locally, you may need to manually convert your conda enviornment to jupyter kernel: 
-
-```bash
-python -m ipykernel install --user --name <conda_env_name> --display-name "Python (<conda_env_name>)"
-```
-
-2. Convert your Jupyter Notebook to Quarto.
-
-```bash
-quarto convert notebook.ipynb
-```
+::: {.incremental}
+- Every figure number after it is now wrong
+- So is every "see Figure 2" in the text
+- The table was copied from your code: is it from the latest data?
+- The reference list was typed by hand: did you cite them all?
 :::
 
-# 👩‍💻 Quarto demo
+::: {.notes}
+Ask first: "who has written a thesis or report in Word, and then had to add a figure?" Let them tell their stories before revealing the bullets.
 
-We will use this repository to demo Quarto today: [https://github.com/UBC-MDS/dsci-522-individual-assignment-quarto-python](https://github.com/UBC-MDS/dsci-522-individual-assignment-quarto-python)
+Each bullet is a job a human does by hand, and humans forget. Today Quarto does every one of these jobs for us: that is IA3.
+:::
 
-* Quarto in RStudio
-* Quarto in VSCode
+## Reports powered by code
+
+* You are very familiar with ***R Markdown*** & ***Jupyter*** already.
+
+* You might have used ***LaTeX*** in the past.
+
+* Today we will talk about ***Quarto***! All of the slides and the website you have seen in this course are built with Quarto!
+    * Why do we use ***Quarto*** over ***LaTeX***?
+
+## IA3: one messy report, 7 edits {style="font-size: 0.62em;"}
+
+| Edit | By hand in Word | In Quarto |
+|---|---|---|
+| 1 | Type the section names and the table of contents | `#` headers, `toc: true` |
+| 2 | Type every citation and the reference list | `[@key]`, `bibliography: references.bib` |
+| 3 | Type "Figure 1:" under each figure | caption and `#fig-` label |
+| 4 | Type "Table 1." above the table | `tbl-cap` and `tbl-` label |
+| 5 | Type "see Figure 1" in the text | `@fig-horse-pop` |
+| 6 | Copy a result from your code into a sentence | `` `{{python}} largest_sd` `` |
+| 7 | Delete the code from the printout | `echo: false` |
+
+Instructions: [Individual Assignment 3](https://ubc-mds.github.io/DSCI_522_dsci-workflows_students/assignments/individual3.html)
+
+::: {.notes}
+Point back at the previous slide: every row is one of the jobs a human forgot. We do all 7 together today, so you finish IA3 in class and can spend the week on Milestone 3.
+:::
+
+# Steps 1 to 3: set up
+
+## Demo: IA3 steps 1 to 3
+
+Follow along on the [IA3 page](https://ubc-mds.github.io/DSCI_522_dsci-workflows_students/assignments/individual3.html#instructions):
+
+- Make the repository from the template
+- Start the container with `docker compose up`
+- Make the figures and the table: [Commands to run](https://ubc-mds.github.io/DSCI_522_dsci-workflows_students/assignments/individual3.html#commands-to-run)
+
+# The 7 edits
+
+## Demo: IA3 step 4, the 7 edits
+
+Follow along on the [IA3 page](https://ubc-mds.github.io/DSCI_522_dsci-workflows_students/assignments/individual3.html#step-4):
+
+- One edit at a time, render after each one
+- The code for every edit: [Syntax you need](https://ubc-mds.github.io/DSCI_522_dsci-workflows_students/assignments/individual3.html#syntax-you-need)
+
+# Render, push, publish
+
+## Demo: IA3 steps 5 to 7
+
+Follow along on the [IA3 page](https://ubc-mds.github.io/DSCI_522_dsci-workflows_students/assignments/individual3.html#instructions):
+
+- Render to HTML and PDF, then commit and push
+- Optional bonus: [publish with GitHub Actions](https://ubc-mds.github.io/DSCI_522_dsci-workflows_students/assignments/individual3.html#github-pages-bonus)
+- Clean up the container
 
 ## Tips for M3
 
 :::{.incremental}
 ::: {.smaller style="font-size: 0.95em;"}
-Scripts: 
+Scripts:
 
-* At least 4 scripts, living in a folder with reasonable name (e.g., `scripts`). 
-* README should document exactly how to run each in command line (in sequence). 
-* All scripts should run, no error, no warning. 
-* All output (e.g., plots, tables, artifacts) should be saved by code in the script. 
-* Well organized, broken down into smaller scripts. Well documented, consistent namiing and documentation style. 
+* At least 4 scripts, living in a folder with a reasonable name (e.g., `scripts`).
+* README should document exactly how to run each in the command line (in sequence).
+* All scripts should run, no error, no warning.
+* All output (e.g., plots, tables, artifacts) should be saved by code in the script.
+* Well organized, broken down into smaller scripts. Well documented, with consistent naming and documentation style.
 :::
 :::
 
@@ -145,27 +190,25 @@ Scripts:
 
 :::{.incremental}
 ::: {.smaller style="font-size: 0.95em;"}
-Reports: 
+Reports:
 
-* No value should be hard-coded in the report. 
-* All plots should be rendered properly, with proper size, font size, etc. 
-* No code should be visible in the final rendered report. 
+* No value should be hard-coded in the report.
+* All plots should be rendered properly, with proper size, font size, etc.
+* No code should be visible in the final rendered report.
 
-Reproducibility: 
+Reproducibility:
 
-* Anyone with no knowledge of docker should be able to reproduce your results based on instructions in your README file. 
-
+* Anyone with no knowledge of docker should be able to reproduce your results based on instructions in your README file.
 :::
 :::
 
-# 🎯 Milestone grading policy update
+# Milestone grading policy update
 
 ::: {.smaller style="font-size: 0.8em;"}
-* In week 4, you will get the chance to make changes based on TA's feedback. You will be able to get 50% of the points back for each question you lost marks for through M1-M3. 
+* In week 4, you will get the chance to make changes based on TA's feedback. You will be able to get 50% of the points back for each question you lost marks for in M1 to M3.
 :::
 
-
-# ⭐️ Good luck with M3!
+# Good luck with M3!
 
 ## Readings for this lecture {style="font-size: 0.85em;"}
 

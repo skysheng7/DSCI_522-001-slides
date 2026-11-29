@@ -1,14 +1,13 @@
 ---
 title: "DSCI 522 Lecture 5"
-subtitle: "Non-interactive scripts"
+subtitle: "Data validation and non-interactive scripts"
 author: "Sky Sheng"
-execute:
-  eval: false
 format:
-  revealjs:
+  live-revealjs:
     css: assets/slides.css
     include-in-header:
       - text: |
+          <script src="assets/unregister-coi-sw.js"></script>
           <script src="assets/helper.js"></script>
     slide-number: true
     logo: slides/images/mds-hex-sticker.png
@@ -18,10 +17,15 @@ format:
     menu:
       side: right
       width: wide
+pyodide:
+  packages:
+    - pandas
+    - pandera
 resources:
+  - assets/unregister-coi-sw.js
   - assets/helper.js
 title-slide-attributes:
-  data-notes: "[1] iClicker Cloud open<br>[2] Encourage questions: if one student has a question, likely others do too.<br>[3] Connect my logitech highlighter<br>[4] Connect my writing notepad to the laptop"
+  data-notes: "[1] iClicker Cloud open<br>[2] Encourage questions: if one student has a question, likely others do too.<br>[3] Connect my logitech highlighter<br>[4] Connect my writing notepad to the laptop<br>[5] Before class: push the demo repository to GitHub as skysheng7/dsci522-scripts-validation-demo (public). Then clone it into ~/Desktop/github/dsci522 and run uv sync. No Docker today.<br>[6] Before class: open the Try it yourself slide once, so pandas and pandera are already loaded in the browser.<br>Time plan (70 min):<br>0 to 3: iClicker, how is Docker going<br>3 to 15: how the pieces connect (4 pictures, the file table, 2 iClicker questions)<br>15 to 25: why validate, the checklist, a pandera schema<br>25 to 30: Try it yourself in the browser<br>30 to 42: demo, validate the raw data and a broken new batch, split, correlations<br>42 to 52: scripts vs notebooks, script structure, docstrings<br>52 to 64: click arguments and options, demo<br>64 to 68: tips, pickle<br>68 to 70: readings, wrap up"
 ---
 
 ## iClicker: How are you getting along with Docker?
@@ -62,174 +66,375 @@ title-slide-attributes:
 [Source](https://giphy.com)
 :::
 
-# 🧐 Some questions from last week... 
+# How do all the pieces connect?
 
-## Q: "I did everything as instructed, why do I still get bugs?" 🥲 
-
-::: {.incremental}
-* Bad news: 🐛  are inevitable
-    * Debugging is one of the most important skills to have as a data scientist
-* Good news: Enemies of  🐛:
-    * Documentation, attention to details, perseverance, clean code, testing...
-:::
-
-## Q: "conda is not locking my pip packages!" 😱
-
-
-::: {.smaller style="font-size: 0.8em;"}
-::: {.incremental}
-* Solution: `pip install` packages inside of your Dockerfile
-    * (optional but recommended) Still add version numbers for your pip packages in `environment.yml` file for documentation purposes
-
-*   ```bash
-    # build on top of template of minimal notebook
-    FROM quay.io/jupyter/minimal-notebook:afe30f0c9ad8
-
-    # copy all conda environment dependencies
-    COPY conda-linux-64.lock /tmp/conda-linux-64.lock
-
-    # conda install all the other packages
-    RUN mamba update --quiet --file /tmp/conda-linux-64.lock \
-        && mamba clean --all -y -f \
-        && fix-permissions "${CONDA_DIR}" \
-        && fix-permissions "/home/${NB_USER}"
-
-    # install openai using pip
-    RUN pip install openai==1.57.0
-    ```
-:::
-:::
-
-## Q: "The data I'm currently using do not have any missing data, why do I still need to do data validation?"
+## Your teammate needs `pandera`
 
 ::: {.incremental}
-* What about your future data? 
-* We set up the data validation pipeline so that we can easily validate new data, and get warnings if there are missing values in the future.
+- Milestone 3 needs a data validation package
+- Your teammate runs `uv add pandera` on **their** laptop
+- How does `pandera` end up in the container on **your** laptop?
 :::
 
-## <span style="font-size: 0.7em;">Q: "Why do we need to standardize repository structure?"</span>
+::: {.notes}
+Ask the question and wait. Let two or three students answer, then say: let's follow pandera from one laptop to another, one step at a time.
 
-::: {.smaller style="font-size: 0.8em;"}
-🫣 Here is a shameless bad example of what happens when you don't use standardized, well-organized repository structure:
+Many of you told me you can do each step, but you don't see how the steps connect. These next four pictures are the whole journey.
 :::
 
-![](images/unorganized_repo.png){width="4500px" style="margin-bottom: 0px; display: block; margin-left: auto; margin-right: auto;"}
+## Step 1: on my laptop
 
-## iClicker: Why do we use `docker-compose` file?
-
--(A) To create and customize our own docker
-
--(B) To easily launch and stop our docker container in one command
-
--(C) To document the packages we used so that we can easily share with others
-
--(D) To prepare for publishing our docker image on Docker Hub
-
--(E) To make our life harder 🤷‍♀️
-
-## <span style="font-size: 0.9em;">Recap: Why do we need all of these? 🤯</span>
-
-![](images/conda5.png){width="2600px" style="margin-bottom: 0px;"}
+![](images/pipeline_step1.png){.r-stretch fig-align="center"}
 
 ::: footer
-Image generated by OpenAI GPT-5 and Canva
+Image generated by OpenAI gpt-image-2.5-sunburst.
 :::
 
-## <span style="font-size: 0.7em;">"I want more functionality in the docker container!"</span>
+::: {.notes}
+Lecture 1 analogy: `pyproject.toml` is the shopping list (what you asked for: pandas, pandera, click). `uv.lock` is the receipt (the exact version of everything, including what came in the box: pandera brought pydantic and typeguard with it). `.python-version` is the luggage tag: which Python.
 
-![](images/docker1.png){width="3600px" style="margin-bottom: 0px;"}
+`uv add pandera` updates both the list and the receipt. Your laptop's `.venv/` is the box of electronics: it never travels (it is in `.gitignore`).
+
+So far it only works on my laptop.
+:::
+
+## Step 2: build the image
+
+![](images/pipeline_step2.png){.r-stretch fig-align="center"}
 
 ::: footer
-Image generated by OpenAI GPT-5 and Canva
+Image generated by OpenAI gpt-image-2.5-sunburst.
 :::
 
-## <span style="font-size: 0.7em;">"`docker run` command is too LONG!"</span>
+::: {.notes}
+Lecture 3 analogy: the `Dockerfile` is the written list of instructions for the builders. `docker build` follows it and produces the image, the blueprint of the classroom.
 
-![](images/docker2.png){width="3600px" style="margin-bottom: 0px;"}
+Point at the clipboard: the shopping list and the receipt are clipped to the Dockerfile. That is the line `COPY pyproject.toml uv.lock .python-version ./`, and then `RUN uv sync --locked` buys exactly what is on the receipt.
+:::
+
+## Step 3: publish
+
+![](images/pipeline_step3.png){.r-stretch fig-align="center"}
 
 ::: footer
-Image generated by OpenAI GPT-5 and Canva
+Image generated by OpenAI gpt-image-2.5-sunburst.
 :::
 
-## <span style="font-size: 0.7em;">"I am tired of typing the same sequence of commands over and over again!"</span>
+::: {.notes}
+`git push` sends the list, the receipt and the Dockerfile to GitHub. GitHub Actions (the robot) builds the image on a fresh computer, from the files in the repository, not from whatever is on my laptop. Then it puts the blueprint on the shelf: Docker Hub, with a `sha-` tag.
 
-![](images/docker3.png){width="3600px" style="margin-bottom: 0px;"}
+In Milestone 2 the workflow also writes the new `sha-` tag into `docker-compose.yml` and commits it.
+:::
+
+## Step 4: share
+
+![](images/pipeline_full.png){.r-stretch fig-align="center"}
 
 ::: footer
-Image generated by OpenAI GPT-5 and Canva
+Image generated by OpenAI gpt-image-2.5-sunburst.
 :::
 
-## <span style="font-size: 0.7em;">"I want others to easily use my docker container!"</span>
+::: {.notes}
+My teammate never builds anything. `docker-compose.yml` names the exact image tag, so `docker compose pull` gets the same blueprint from the shelf, and `docker compose up` builds the room: the container, with pandera inside.
 
-![](images/docker4.png){width="3600px" style="margin-bottom: 0px;"}
+Back to the question: the answer is the whole loop, list, receipt, Dockerfile, robot, shelf, docker-compose.yml.
+:::
+
+## Each file points to the next one {style="font-size: 0.62em;"}
+
+| File | What it holds | Who reads it |
+|---|---|---|
+| `pyproject.toml` | the packages you asked for: `"pandera==0.36.0"` | `uv lock` |
+| `uv.lock` | the exact version of every package, helpers included | `uv sync --locked` in the `Dockerfile` |
+| `Dockerfile` | how to build the image: `COPY` the uv files, `RUN uv sync --locked` | `docker build` |
+| `.github/workflows/*.yml` | when to build, and where to push | GitHub Actions |
+| `docker-compose.yml` | which image (`sha-` tag), ports, volumes | `docker compose` on every laptop |
+
+::: {.fragment}
+Change one file, and everything **after** it has to run again.
+:::
+
+::: {.notes}
+Read the table top to bottom: each row is read by the tool in the next row. This is why the order matters, and why forgetting one file breaks the chain (next question).
+:::
+
+## iClicker: Your teammate pushed `pyproject.toml` but forgot `uv.lock`. What happens on GitHub Actions?
+
+- \(A) The image builds, with `pandera` inside
+- \(B) The image builds, without `pandera`
+- \(C) The build stops at `RUN uv sync --locked`
+- \(D) Docker Hub refuses the image
+
+::: {.notes}
+Answer: (C). `--locked` means "stop if the receipt does not match the shopping list". Tested, the error says:
+
+`error: The lockfile at uv.lock needs to be updated, but --locked was provided.`
+
+That is a good thing: without `--locked`, uv would quietly pick versions on GitHub's computer, and nobody would know which ones.
+:::
+
+## iClicker: Your teammate's PR with `pandera` is merged. What do you run?
+
+- \(A) Nothing, Docker updates by itself
+- \(B) `git pull`, then `docker compose pull`
+- \(C) `uv add pandera` on my laptop
+- \(D) `docker build` on my laptop
+
+::: {.notes}
+Answer: (B). `git pull` brings the new `docker-compose.yml` with the new `sha-` tag. `docker compose pull` downloads that image. Then `docker compose up -d` (or `run --rm`) as usual.
+
+(C) would only change your laptop's `.venv/`, not the container. (D) works, but then you are not using the image everyone else uses.
+:::
+
+# Data validation
+
+## A new batch of patients arrives {style="font-size: 0.85em;"}
+
+::: {.incremental}
+- Our model learnt from 569 patients
+- The hospital sends 32 new rows. A few look like this:
+
+  | id | diagnosis | mean_radius |
+  |---|---|---|
+  | 862980 | m | 9.876 |
+  | 863030 | M | -9999 |
+  | 863270 | B | 12.36 |
+  | 863270 | B | 12.36 |
+
+- `pd.read_csv()` reads it **without a single warning**
+- What would our model predict for these patients?
+:::
+
+::: {.notes}
+Let them spot the problems: a lowercase `m`, a radius of -9999 (someone's code for "missing"), the same patient twice. The real file also ends with an empty row.
+
+pandas is happy. The model is also happy: it will turn -9999 into a prediction, with full confidence.
+
+Someone asked last year: "my data has no missing values, why validate?" This is why: validation is for the data you will get next month, not only the data you have today.
+:::
+
+## Garbage in, garbage out
+
+![](images/garbage_otter.png){fig-align="center" style="margin-bottom: 20px;"}
 
 ::: footer
-Image generated by OpenAI GPT-5 and Canva
+Image generated by OpenAI GPT-5
 :::
 
-## Docker image, data, code: all in one place? 
-
-:::{.incremental}
-* NO 🙅‍♀️
-* 🐳 Docker image ➡️ [Docker Hub](https://hub.docker.com/)
-* 📜 Code ➡️ GitHub repository
-* 📊 Data (small) ➡️ GitHub repository
-* 📊 Data (large) ➡️ Cloud storage (e.g., [AWS S3](https://aws.amazon.com/s3/)); [Zenodo](https://zenodo.org/); [Borealis Dataverse](https://borealisdata.ca/dataverse/ubc)
+::: {.notes}
+Same picture as last week. Data validation is the bouncer at the door: it checks the data **before** the analysis uses it, and stops the pipeline when something looks wrong.
 :::
 
-## Real-world example: Nature
+## What could go wrong in a data file?
 
-::: {.smaller style="font-size: 0.8em;"}
-
-* If you ever submit a paper to *Nature* journals, you will be asked to upload your code & data to [Code Ocean](https://codeocean.com/resources/nature-partnership)
-
+::: {.incremental}
+- **The file:** wrong format, wrong column names, empty rows, duplicate rows
+- **Each column:** wrong type, too many missing values, impossible values, unexpected categories (`m` vs `M`)
+- **Between columns:** unexpected target distribution, a feature that predicts the target too well, two features that are near copies
 :::
 
-![](images/nature.png){width="4500px" style="margin-bottom: 0px; display: block; margin-left: auto; margin-right: auto;"}
-
-## <span style="font-size: 0.7em;">Something to look forward to at the end of DSCI 522... </span>
-
-::: {.smaller style="font-size: 0.8em;"}
-
-* 🤖 AI agents and fully automated data science workflows using Model Context Protocols (MCPs)
-* 🐳 Most MCP servers are built using Docker containers
-
+::: {.fragment}
+Milestone 3: at least one check for each of the 11 items on the [data validation checklist](https://ubc-dsci.github.io/reproducible-and-trustworthy-workflows-for-data-science/lectures/data-validation.html#data-validation-checklist)
 :::
-![](images/docker_mcp.png){width="5000px" style="margin-bottom: 0px; display: block; margin-left: auto; margin-right: auto;"}
 
-# 🎊 That's all for Docker for now 
+::: {.notes}
+These three groups are the 11 checklist items from the textbook, sorted by how much of the data you look at: the whole file, one column at a time, or two columns at once.
 
-* Docker Cheatsheet is available [here](https://ubc-mds.github.io/DSCI_522_dsci-workflows_students/cheatsheets/docker.html)
+Go back to the new batch: `m` is an unexpected category, -9999 an impossible value, 863270 twice a duplicate.
+:::
 
-# Today's topic: Non-interactive scripts 📜
+## Write your expectations down: a schema {style="font-size: 0.8em;"}
 
-## Early Prep: 
+```{.python code-line-numbers="4|5|6|7|9"}
+import pandera.pandas as pa
 
-1. Clone the repository:
-```bash
-git clone https://github.com/skysheng7/DSCI522_data_validation_demo.git
+schema = pa.DataFrameSchema(
+    {
+        "id": pa.Column(int),
+        "diagnosis": pa.Column(str, pa.Check.isin(["M", "B"])),
+        "mean_radius": pa.Column(float, pa.Check.between(5, 45)),
+    },
+    unique=["id"],
+)
+
+schema.validate(data, lazy=True)
 ```
-* If you already cloned this repository last time, please `git pull` to get the latest updates.
 
-2. Pull the docker image:
-```bash
-docker pull skysheng7/dsci522:8fcac44
+::: {.fragment style="font-size: 0.8em;"}
+Last week Daniel showed **pointblank**: the same checks, written differently. Milestone 3 asks Python teams for pandera.
+:::
+
+::: {.notes}
+Click through the highlights:
+
+1. One `pa.Column` per column we use. The first argument is the type. Every column listed is required: a missing column fails.
+2. `id`: an integer. By default no column may have missing values (`nullable=False`).
+3. `diagnosis`: a string, only `M` or `B`. This is the category check.
+4. `mean_radius`: a float between 5 and 45. Where do 5 and 45 come from? Domain knowledge: the real data range from 7 to 28.
+5. `unique=["id"]`: no patient twice.
+
+`lazy=True`: run every check, then report all the failures together, instead of stopping at the first one.
+:::
+
+## Try it yourself: break the schema {style="font-size: 0.8em;"}
+
+```{pyodide}
+import pandas as pd
+import pandera.pandas as pa
+
+new_batch = pd.DataFrame({"id": [911, 912, 913, 913],
+                          "diagnosis": ["M", "B", "m", "m"],
+                          "mean_radius": [17.9, 12.5, -9999.0, -9999.0]})
+
+schema = pa.DataFrameSchema({
+    "id": pa.Column(int),
+    "diagnosis": pa.Column(str, pa.Check.isin(["M", "B"])),
+    "mean_radius": pa.Column(float, pa.Check.between(5, 45)),
+}, unique=["id"])
+
+try:
+    schema.validate(new_batch, lazy=True)
+    print("All checks passed")
+except pa.errors.SchemaErrors as err:
+    print(err.failure_cases[["column", "check", "failure_case", "index"]])
 ```
+
+::: {.notes}
+Run it once: 6 failures, two per problem, because rows 2 and 3 are identical.
+
+Then ask the class to fix the data so it passes: change `m` to `M`, -9999 to a real radius, and the second 913 to 914. Then break it in a new way: put a missing value in `diagnosis` (`None`) and see `not_nullable`.
+
+The first run takes a few seconds while the browser loads pandas and pandera.
+:::
+
+## When a check fails: stop or warn?
+
+::: {.incremental}
+- **Stop** (raise an error): the analysis can't be trusted, e.g. impossible values, unknown categories
+- **Warn** and continue: worth a look, but not wrong, e.g. two features that are near copies
+- Milestone 3: decide for every check, and make the code do it
+:::
+
+::: {.notes}
+In a script, "stop" means the script exits with an error, so nothing after it runs. Next lecture we chain scripts, and lecture 7 Make stops the whole pipeline at the first failing script. That is exactly what we want.
+
+The textbook also shows dropping invalid rows (`drop_invalid_rows=True`) and writing a log file. Useful in production; in our projects, stopping is usually the honest choice.
+:::
+
+## Correlations: training data only {style="font-size: 0.8em;"}
+
+```{.python}
+features = train.filter(like="mean_")
+target = train["diagnosis"].eq("M").astype(int)
+
+# a feature that predicts the target too well: stop
+with_target = features.corrwith(target).abs()
+
+# two features that say the same thing: warn
+between_features = features.corr().abs()
+```
+
+::: {.fragment}
+Why only `train`? Looking at the test data before the model does is a **leak**.
+:::
+
+::: {.notes}
+The last two checklist items. pandera has no ready check for these, so we compute them with pandas, after the split, and decide on a threshold (0.9 in the demo).
+
+Feature vs target close to 1: suspicious. Usually the feature was made from the target (a leak), for example a column "treatment" that only malignant patients have.
+
+Feature vs feature close to 1: we will see one in the demo, and it has a very good reason.
+:::
+
+## Demo: validate the data with a script
+
+- Repository: [skysheng7/dsci522-scripts-validation-demo](https://github.com/skysheng7/dsci522-scripts-validation-demo)
+- Validate the raw data, then a broken new batch
+- Split the data, then check correlations on the training data
+- Textbook: [Data validation in Python with pandera](https://ubc-dsci.github.io/reproducible-and-trustworthy-workflows-for-data-science/lectures/data-validation-python-pandera.html)
+
+::: {.notes}
+Terminal, step by step (tested with uv 0.12.10, pandas 3.1.1, pandera 0.36.0, click 8.5.1):
+
+1. `cd ~/Desktop/github/dsci522/dsci522-scripts-validation-demo`
+2. `uv sync`
+3. `cat pyproject.toml` → pandas, pandera and click, pinned with `==`. Same shopping list as in the pictures.
+4. `head -3 data/raw/wdbc.data` → numbers only, no header row. The column names live in the script.
+5. `code scripts/validate_data.py` (or Positron). Walk through it: the docstring at the top, `COLUMN_NAMES`, the schema (same as the slide, plus `mean_texture`, `mean_area`, an empty row check and a check that 20% to 60% of the rows are malignant: the target distribution item), then `main()` with `lazy=True` inside `try`.
+6. `uv run python scripts/validate_data.py --input data/raw/wdbc.data --output data/processed/cancer_validated.csv`
+   → `All checks passed: 569 rows saved to data/processed/cancer_validated.csv`
+7. `head -3 data/processed/cancer_validated.csv` → now with column names.
+8. `uv run python scripts/validate_data.py --input data/raw/wdbc_new_batch.data --output data/processed/new_batch_validated.csv`
+   → a table of 6 failures, then `Error: 6 failed checks in data/raw/wdbc_new_batch.data`. Walk through the rows:
+   - index 3, `isin(['M', 'B'])`, `m`: the lowercase category
+   - index 5, `in_range(5, 45)`, -9999.0: the impossible radius
+   - index 30, `multiple_fields_uniqueness`, 863270.0: the same patient twice
+   - index 31, `Empty rows found.`, `not_nullable`, and `dtype('int64')` for `id`: the empty last row. Its missing id turned the whole `id` column into floats, so the type check fails too.
+9. `echo $?` → `1`: the script failed. A pipeline stops here (lecture 7).
+10. `ls data/processed` → no `new_batch_validated.csv`: nothing bad was saved.
+11. `uv run python scripts/split_data.py --input data/processed/cancer_validated.csv --out-dir data/processed --seed 522`
+    → `427 training rows, 142 test rows saved to data/processed`
+12. `uv run python scripts/check_correlations.py --train data/processed/cancer_train.csv --threshold 0.9`
+    → `Feature-target: all below 0.9 (highest 0.78)`, then `Warning: 4 feature pairs above 0.9`: perimeter vs radius 1.00, area vs radius 0.99, area vs perimeter 0.99, concave points vs concavity 0.93.
+    Ask: why is perimeter vs radius 1.00? The perimeter of a circle is 2πr and its area is πr². Not bad data: three columns that say the same thing. That is why this check warns instead of stopping. What to do about it is a modelling decision.
+
+Point out: three scripts, and each one reads the file the previous one wrote. That is Milestone 3, and next we look at how these scripts are built.
+:::
+
+## Commands we ran in class: data validation {style="font-size: 0.75em;"}
+
+```{.bash}
+# 1. get the demo repository and its environment
+git clone https://github.com/skysheng7/dsci522-scripts-validation-demo.git
+cd dsci522-scripts-validation-demo
+uv sync
+
+# 2. validate the raw data, save it with column names
+uv run python scripts/validate_data.py \
+    --input data/raw/wdbc.data \
+    --output data/processed/cancer_validated.csv
+
+# 3. validate a broken new batch: 6 failed checks, nothing saved
+uv run python scripts/validate_data.py \
+    --input data/raw/wdbc_new_batch.data \
+    --output data/processed/new_batch_validated.csv
+echo $?
+```
+
+## Commands we ran in class: split and correlations {style="font-size: 0.75em;"}
+
+```{.bash}
+# 4. split into training and test data
+uv run python scripts/split_data.py \
+    --input data/processed/cancer_validated.csv \
+    --out-dir data/processed \
+    --seed 522
+
+# 5. check correlations, on the training data only
+uv run python scripts/check_correlations.py \
+    --train data/processed/cancer_train.csv \
+    --threshold 0.9
+```
+
+# Non-interactive scripts
 
 ## You have already been using scripts!
 
-::: {.smaller style="font-size: 0.8em;"}
-* [GitHub repo: append_version_to_environment_yml](https://github.com/skysheng7/append_version_to_environment_yml.git)
-* `python update_enviroment_yml.py --root_dir="." --env_name="ai_env" --yml_name="environment.yml"`
+::: {.incremental}
+- Lecture 3: `uv run python hello.py`
+- Today: `uv run python scripts/validate_data.py --input ... --output ...`
+- Next lecture (IA3): `python scripts/generate_figures.py --input_dir=... --out_dir=...`
 :::
 
-![](images/conda3.png){width="5600px" style="margin-bottom: 0px;"}
+::: {.notes}
+Each of these is a file of Python code that we run from the terminal, top to bottom, with no clicking. The parts after the script name are the command line arguments. Today: how to write one.
+:::
 
-# What is a script? 
+## What is a script?
 
 ::: {.incremental}
-* A script is a plain text file that contains sequence of commands (e.g., written in R or Python). It is usually executed from top to bottom from the command line. 
-* Example: [update_environment_yml.py](https://github.com/skysheng7/append_version_to_environment_yml/blob/main/update_enviroment_yml.py)
+* A script is a plain text file that contains a sequence of commands (e.g., written in R or Python). It is usually executed from top to bottom from the command line.
+* Example: [validate_data.py](https://github.com/skysheng7/dsci522-scripts-validation-demo/blob/main/scripts/validate_data.py)
 :::
 
 ::: footer
@@ -240,44 +445,37 @@ Source: [Timbers, T. A., Ostblom, J., D'Andrea, F., Lourenzutti, R., & Chen, D. 
 ## Read-eval-print-loop (REPL) framework (i.e., interactive mode)
 
 ::: {.incremental}
-* Read-eval-print-loop (REPL) framework is when the machine reads the input, evalutes/executes them through functions, print out the result to the user. 👀 --> ✅ --> 🖨️
-* REPL example: 
-    * Run code in console for R & Python
-    * Run code in cells of Jupyter Notebook
-
+* Read-eval-print-loop (REPL) framework is when the machine reads the input, evaluates/executes it through functions, and prints out the result to the user.
+* REPL example:
+    * Run code in the console for R & Python
+    * Run code in cells of a Jupyter Notebook
 :::
 
-## What are the problems with Jupyter Notebook? 
+## What are the problems with Jupyter Notebook?
 
 ::: {.incremental}
-* 🤔 Example 1: What if we turn [update_environment_yml.py](https://github.com/skysheng7/DSCI522_data_validation_demo/blob/main/problematic_notebooks/update_enviroment_yml.ipynb) into a Jupyter Notebook and always run cell by cell?
-* 😵‍💫 Example 2: [A jupyter notebook](https://github.com/skysheng7/DSCI522_data_validation_demo/blob/main/problematic_notebooks/Megadata%20Plot%20Generation.ipynb) to analyze images output by text-to-image generative models. [Old commit history in November 2024 for this repository](https://github.com/skysheng7/AI_bias_in_farming/tree/639fd7b8515a411995793d761adb1f1e9661775b). My Problems are:
+* Example: a Jupyter notebook to analyze images output by text-to-image generative models ([this repository in November 2024](https://github.com/skysheng7/AI_bias_in_farming/tree/639fd7b8515a411995793d761adb1f1e9661775b)). My problems were:
     * 4800 images generated
     * 25 visualization plots generated
+* Do you want to show every single step of your analysis in one single file to your reader?
+    * Remember my [5000-line R code](https://github.com/skysheng7/moo4feed/blob/main/data-raw/old_scripts/master_script_HOBO_Insentec_combined_Sockeye_v12.R) that you roasted?
 :::
 
-## What are the problems with Jupyter Notebook? 
-
-::: {.incremental}
-* 😵 Do you want to show every single step of your analysis in one single file to your reader? 
-    * Remember my [5000-line R code](https://github.com/skysheng7/moo4feed/blob/main/data-raw/old_scripts/master_script_HOBO_Insentec_combined_Sockeye_v12.R) that you roasted? 🔥
-:::
-
-## 💡 What are the benefits of using scripts?
+## What are the benefits of using scripts?
 
 ::: {.incremental}
 ::: {.smaller style="font-size: 0.8em;"}
-* Abstraction: Hide the complexity of the code from the user
-* Reusability: The script can be reused by others
-    * e.g., I moved the [update_environment_yml.py](https://github.com/skysheng7/append_version_to_environment_yml/blob/main/update_enviroment_yml.py) script out from my original repository and shared it with you
-* Efficiency: Jupyter Notebook runs in linear fashion, while the script can be run in parallel
-* Automation: Scripts can be used with other tools (e.g., GNU Make) to automate the entire workflow
-* Ease of use: The script can be run with a single command
-* Ease of debugging: Modular code is easier to debug
+* Abstraction: hide the complexity of the code from the user
+* Reusability: the same script runs on every new batch of data
+    * e.g., `validate_data.py` checked the raw data and the new batch, with no code changes
+* Efficiency: a Jupyter Notebook runs in a linear fashion, while scripts can be run in parallel
+* Automation: scripts can be used with other tools (e.g., GNU Make) to automate the entire workflow
+* Ease of use: the script can be run with a single command
+* Ease of debugging: modular code is easier to debug
 :::
 :::
 
-## 🌟 Read-eval-print-loop (REPL) framework VS Scripts
+## Read-eval-print-loop (REPL) framework VS Scripts
 
 ::: {.smaller style="font-size: 0.7em;"}
 | Aspect | REPL (e.g., Jupyter Notebook) | Scripts |
@@ -290,17 +488,17 @@ Source: [Timbers, T. A., Ostblom, J., D'Andrea, F., Lourenzutti, R., & Chen, D. 
 | **Debugging** | Harder with non-linear execution | Easier with linear, modular code |
 :::
 
-## 🏄🏻‍♀️ Let's dive into python scripts!
+## Let's dive into a Python script
 
-* Scan through the [update_environment_yml.py](https://github.com/skysheng7/append_version_to_environment_yml/blob/main/update_enviroment_yml.py) script and discuss the following questions with your neighbor:
-  * What is the structure of this script? 
-  * Where are the documentation comments? 
-  * What is the structure and style of the documentation? 
-  * Where is the packages get imported? 
+* Scan through [validate_data.py](https://github.com/skysheng7/dsci522-scripts-validation-demo/blob/main/scripts/validate_data.py) and discuss the following questions with your neighbour:
+  * What is the structure of this script?
+  * Where are the documentation comments?
+  * What is the structure and style of the documentation?
+  * Where do the packages get imported?
   * What is the purpose of `@click.option()`?
   * Why do we need `if __name__ == "__main__":` at the end?
 
-## Example python script organization
+## Example Python script organization
 
 ::: {.smaller style="font-size: 0.9em;"}
 ```python
@@ -387,8 +585,8 @@ def func(arg1, arg2):
 
 ::: {.incremental}
 ::: {.smaller style="font-size: 0.9em;"}
-* Readability: Your collaborators, future users, and future you will thank you for writing clear and concise docstrings. 🙏 
-* Good docstring should be both human-readable and machine-readable.
+* Readability: your collaborators, future users, and future you will thank you for writing clear and concise docstrings.
+* A good docstring should be both human-readable and machine-readable.
 
 * Python Example:
   * [Source code for `pandas.DataFrame.head`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.head.html)
@@ -400,60 +598,110 @@ def func(arg1, arg2):
 :::
 :::
 
-## Let's use `click` package in Python to parse command line arguments
+## Command line arguments with `click`: arguments {style="font-size: 0.85em;"}
 
-Create a new python script called `otter_greeting.py`: 
+`scripts/otter_greeting_arguments.py`:
 
-```python
+```{.python code-line-numbers="4|5-6|7|13"}
 import click
 
+
 @click.command()
-@click.argument('count', type=int)
-@click.argument('name', type=str)
+@click.argument("count", type=int)
+@click.argument("name", type=str)
 def hello(count, name):
     """Simple program that greets NAME for a total of COUNT times."""
     for x in range(count):
-        click.echo(f"🦦: `Nice to meet you, {name}!`")
+        click.echo(f"Otter #{x + 1}: Nice to meet you, {name}!")
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     hello()
 ```
 
-# Run the script
-
-```bash
-python scripts/otter_greeting.py 3 "Sky"
+```{.bash}
+uv run python scripts/otter_greeting_arguments.py 3 "Sky"
 ```
 
-## Let's use `click` package in Python to parse command line arguments
+::: {.notes}
+Click through the highlights:
 
-Let's use options instead of arguments to parse command line arguments:
+1. `@click.command()` turns the function below it into a command line program.
+2. Each `@click.argument` is one value typed after the script name, in this order. `type=int` makes click convert "3" (text) into the number 3, and complain if it can't.
+3. The names match the function's parameters: click passes the values in.
+4. `hello()` with no arguments: click fills them in from the command line.
+:::
 
-```python
+## Command line arguments with `click`: options {style="font-size: 0.85em;"}
+
+`scripts/otter_greeting.py`:
+
+```{.python code-line-numbers="5|6"}
 import click
 
+
 @click.command()
-@click.option('--count', type=int, default=1, help='Number of greetings.')
-@click.option('--name', type=str, prompt='Your name', help='The person to greet.')
+@click.option("--count", type=int, default=1, help="Number of greetings.")
+@click.option("--name", type=str, prompt="Your name", help="The person to greet.")
 def hello(count, name):
     """Simple program that greets NAME for a total of COUNT times."""
     for x in range(count):
-        click.echo(f"🦦: `Nice to meet you, {name}!`")
+        click.echo(f"Otter #{x + 1}: Nice to meet you, {name}!")
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     hello()
 ```
 
-# Run the script
-
-```bash
-python scripts/otter_greeting.py --name "Oyster" --count 3
+```{.bash}
+uv run python scripts/otter_greeting.py --name "Oyster" --count 3
 ```
 
-## 🦦 Greet otters using `click`!
+::: {.notes}
+Options have names, so their order doesn't matter, and they can have a default (`--count` is 1 unless you say otherwise) or ask you for a value (`prompt`). `help` is what `--help` prints.
+
+Milestone 3 asks for options for the input and output paths, like `validate_data.py`: `--input` and `--output`.
+:::
+
+## Demo: `click` from the terminal
+
+- Run both greeting scripts, with and without their arguments
+- See the help text `click` writes for us
+- Textbook: [Non-interactive scripts](https://ubc-dsci.github.io/reproducible-and-trustworthy-workflows-for-data-science/lectures/scripts.html)
+
+::: {.notes}
+Terminal, same folder as before, step by step:
+
+1. `uv run python scripts/otter_greeting_arguments.py 3 "Sky"` → three greetings.
+2. `uv run python scripts/otter_greeting_arguments.py` → `Error: Missing argument 'COUNT'.` Arguments are required.
+3. `uv run python scripts/otter_greeting.py --name "Oyster" --count 3` → three greetings.
+4. `uv run python scripts/otter_greeting.py --count 3 --name "Oyster"` → the same: options can come in any order.
+5. `uv run python scripts/otter_greeting.py` → it asks `Your name:`. Type `Sky`, Enter → one greeting (the default count).
+6. `uv run python scripts/otter_greeting.py --count three --name Sky` → `Error: Invalid value for '--count': 'three' is not a valid integer.` click checked the type for us.
+7. `uv run python scripts/otter_greeting.py --help` → the docstring and the `help` text of each option.
+8. `uv run python scripts/validate_data.py --help` → the same for our validation script: `--input` and `--output`, both `[required]`. This is the documentation a teammate needs to run it.
+:::
+
+## Commands we ran in class: `click` {style="font-size: 0.75em;"}
+
+```{.bash}
+# 1. arguments: typed in order, all required
+uv run python scripts/otter_greeting_arguments.py 3 "Sky"
+uv run python scripts/otter_greeting_arguments.py
+
+# 2. options: named, any order, can have defaults or a prompt
+uv run python scripts/otter_greeting.py --name "Oyster" --count 3
+uv run python scripts/otter_greeting.py --count 3 --name "Oyster"
+uv run python scripts/otter_greeting.py
+uv run python scripts/otter_greeting.py --count three --name Sky
+
+# 3. the help text click writes from the docstring and the options
+uv run python scripts/otter_greeting.py --help
+uv run python scripts/validate_data.py --help
+```
+
+## Greet otters using `click`!
 
 ::: {.smaller style="font-size: 0.8em;"}
-```bash
+```python
 """Otter Greeting Generator
 
 This script allows you to greet otters with different levels of enthusiasm.
@@ -464,13 +712,13 @@ import click
 @click.command()
 @click.option('--count', default=1, help='Number of otter greetings.')
 @click.option('--name', prompt='Your name', help='The person to greet.')
-@click.option('--enthusiasm', type=click.Choice(['low', 'medium', 'high']), 
+@click.option('--enthusiasm', type=click.Choice(['low', 'medium', 'high']),
               default='medium', help='How enthusiastic should the otters be?')
 def greet_otters(count, name, enthusiasm):
     """ Otter greeting generator
-    
+
     Simple program that has adorable otters greet NAME for COUNT times. 🦦
-    
+
     Parameters
     ----------
     count : int
@@ -485,18 +733,18 @@ def greet_otters(count, name, enthusiasm):
         - 'medium': Friendly greeting with some emojis
         - 'high': Very excited greeting with lots of emojis and caps
         Default is 'medium'.
-    
+
     Returns
     -------
     None
         Outputs greetings directly to the console using click.echo().
-    
+
     Examples
     --------
     Run from command line:
-    
+
     >>> python otter_greeting.py --name "Oyster" --count 3 --enthusiasm high
-    
+
     This will display 3 highly enthusiastic otter greetings for Oyster.
     """
     # Different enthusiasm levels
@@ -505,18 +753,18 @@ def greet_otters(count, name, enthusiasm):
         'medium': '🦦✨',
         'high': '🦦🎉🌊'
     }
-    
+
     messages = {
         'low': f"hello {name}.",
         'medium': f"Hello {name}! 🌊",
         'high': f"HELLO {name.upper()}!!! Who is that lovely, amazing, genius friend over there?? The otters are SO excited to see you! 🎊"
     }
-    
+
     click.echo(f"\n{emojis[enthusiasm]} Otter Greetings Incoming! {emojis[enthusiasm]}\n")
-    
+
     for i in range(count):
         click.echo(f"  Otter #{i+1}: {messages[enthusiasm]}")
-    
+
     click.echo(f"\n🦦 You've been greeted by {count} friendly otter(s)! 🦦\n")
 
 if __name__ == '__main__':
@@ -525,17 +773,11 @@ if __name__ == '__main__':
 ```
 :::
 
-# Run the script
-
-```bash
-python scripts/otter_greeting.py --name "Oyster" --count 3 --enthusiasm high
-```
-
-## Tips for python scripts
+## Tips for Python scripts
 
 :::{.callout-note}
-* `if __name__ == "__main__":` lets you source the other functions in the script without running the main function.
-* `click` commands need to be placed right above the main function. 
+* `if __name__ == "__main__":` lets you import the other functions in the script without running the main function.
+* `click` decorators need to be placed right above the main function.
 :::
 
 ::: {.smaller style="font-size: 0.9em;"}
@@ -561,7 +803,36 @@ if __name__ == '__main__':
 ```
 :::
 
-## Command line for R: [`docopt` package](http://docopt.org/)
+## Saving model objects in Python: pickle
+
+```python
+import pickle
+with open("knn_fit.pickle", 'wb') as f:
+    pickle.dump(knn_fit, f)
+```
+
+::: {.notes}
+Why this matters for scripts: one script fits the model and saves it, the next script loads it and evaluates it on the test data. The pickle file is how the model travels between scripts. R version in the bonus slides.
+:::
+
+## Readings for this lecture {style="font-size: 0.85em;"}
+
+| What | Where |
+|---|---|
+| Required | Textbook: [Non-interactive scripts](https://ubc-dsci.github.io/reproducible-and-trustworthy-workflows-for-data-science/lectures/scripts.html) |
+| From lecture 4 | Textbook: [Data validation](https://ubc-dsci.github.io/reproducible-and-trustworthy-workflows-for-data-science/lectures/data-validation.html) |
+| Pandera | Textbook: [Data validation in Python with Pandera](https://ubc-dsci.github.io/reproducible-and-trustworthy-workflows-for-data-science/lectures/data-validation-python-pandera.html) |
+| Commands | [Docker cheatsheet](https://ubc-mds.github.io/DSCI_522_dsci-workflows_students/cheatsheets/docker.html), [uv cheatsheet](https://ubc-mds.github.io/DSCI_522_dsci-workflows_students/cheatsheets/uv.html) |
+
+::: {.notes}
+Readings come from the schedule table in the course syllabus. Data validation is a lecture 4 reading; the Pandera chapter is extra (not in the syllabus), for the full walkthrough of today's schema.
+:::
+
+## {background-image="images/move_u.jpg" background-size="contain" background-position="center"}
+
+# (Bonus Slide) Command line scripts in R
+
+## (Bonus Slide) Command line for R: [`docopt` package](http://docopt.org/)
 
 ::: {.smaller style="font-size: 0.8em;"}
 Example:
@@ -582,14 +853,14 @@ opt <- docopt(doc)
 main <- function(name, count) {
   # Convert count to numeric (docopt returns strings)
   count <- as.numeric(count)
-  
+
   # Generate otter greetings
   cat("\n🦦 Otter Greetings Incoming! 🦦\n\n")
-  
+
   for (i in 1:count) {
     cat(paste0("  Otter #", i, ": Hello ", name, "! 🌊\n"))
   }
-  
+
   cat(paste0("\n🦦 You've been greeted by ", count, " friendly otter(s)! 🦦\n\n"))
 }
 
@@ -597,36 +868,16 @@ main(opt$name, opt$count)
 ```
 :::
 
-# More example of command line in R
+## (Bonus Slide) More examples of command line scripts in R
 
 * [Demo using `docopt` package](https://github.com/DSCI-310/2024-02-13-scripts.git)
 
-# Saving model objects in Python: pickle
-
-```python
-import pickle
-with open("knn_fit.pickle", 'wb') as f:
-    pickle.dump(knn_fit, f)
-```
-
-# Saving model objects in R: RDS
+## (Bonus Slide) Saving model objects in R: RDS
 
 ```R
-# save the model object as 
+# save the model object as
 saveRDS(final_knn_model, "final_knn_model.rds")
 
 # load the model object from RDS
 final_knn_model <- readRDS("final_knn_model.rds")
 ```
-
-## Readings for this lecture {style="font-size: 0.85em;"}
-
-| What | Where |
-|---|---|
-| Required | Textbook: [Non-interactive scripts](https://ubc-dsci.github.io/reproducible-and-trustworthy-workflows-for-data-science/lectures/scripts.html) |
-
-::: {.notes}
-Readings come from the schedule table in the course syllabus.
-:::
-
-## {background-image="images/move_u.jpg" background-size="contain" background-position="center"}
