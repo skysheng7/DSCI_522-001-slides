@@ -7,7 +7,8 @@
 // page; upcoming ones show the same title and description as plain text with a
 // "coming soon" badge.
 //
-// Page to deck: lec_NN.qmd -> slides/slides_NN.qmd, lab_NN.qmd -> slides/slides_lab_NN.qmd.
+// Page to deck: lec_NN.qmd -> slides/slides_NN.qmd, lab_NN.qmd -> slides/slides_lab_NN.qmd,
+// unless the page names its deck in front matter (`deck: "slides/<file>.qmd"`).
 const rendered = (items[0] && items[0].project && items[0].project.render) || [];
 const deckFor = (filename) => "slides/" + filename.replace(/^lec_/, "slides_").replace(/^lab_/, "slides_lab_");
 // The Recording column only shows once a page sets `recording:` in its front matter.
@@ -19,7 +20,7 @@ const hasRecording = items.some((item) => item.recording);
 </thead>
 <tbody class="list">
 <% for (const item of items) { %>
-<% const released = item.outputHref && rendered.includes(deckFor(item.filename)); %>
+<% const released = item.outputHref && rendered.includes(item.deck || deckFor(item.filename)); %>
 <tr <%- metadataAttrs(item) %>>
 <td>
 <% if (released) { %>

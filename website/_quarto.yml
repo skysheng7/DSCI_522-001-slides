@@ -23,9 +23,10 @@ project:
     - "slides/slides_01.qmd"
     - "slides/slides_02.qmd"
     - "slides/slides_03.qmd"
-    # - "slides/slides_04.qmd"
-    # - "slides/slides_05.qmd"
-    # - "slides/slides_06.qmd"
+    # - "slides/slides_04.qmd"   # 2026: lecture 4 shows slides_04_sky_graduating instead
+    - "slides/slides_04_sky_graduating.qmd"
+    - "slides/slides_05.qmd"
+    - "slides/slides_06.qmd"
     # - "slides/slides_07.qmd"
     # - "slides/slides_08.qmd"
     - "slides/slides_lab_01.qmd"
@@ -56,9 +57,9 @@ website:
         - lec_01.qmd
         - lec_02.qmd
         - lec_03.qmd
-        # - lec_04.qmd
-        # - lec_05.qmd
-        # - lec_06.qmd
+        - lec_04.qmd
+        - lec_05.qmd
+        - lec_06.qmd
         # - lec_07.qmd
         # - lec_08.qmd
     - id: labs

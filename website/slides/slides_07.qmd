@@ -24,6 +24,30 @@ title-slide-attributes:
   data-notes: "[1] iClicker Cloud open<br>[2] Encourage questions: if one student has a question, likely others do too.<br>[3] Connect my logitech highlighter<br>[4] Connect my writing notepad to the laptop"
 ---
 
+
+## Tips for M4
+
+:::{.incremental}
+::: {.smaller style="font-size: 0.95em;"}
+Reports:
+
+* No value should be hard-coded in the report.
+* All plots should be rendered properly, with proper size, font size, etc.
+* No code should be visible in the final rendered report.
+
+Reproducibility:
+
+* Anyone with no knowledge of docker should be able to reproduce your results based on instructions in your README file.
+:::
+:::
+
+# Milestone grading policy update
+
+::: {.smaller style="font-size: 0.8em;"}
+* In M4, you will get the chance to make changes based on TA's feedback. You will be able to get 50% of the points back for each question you lost marks for in M1 to M3.
+:::
+
+
 # 🐛 Recap: bug of last week
 
 ```yaml

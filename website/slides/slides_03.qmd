@@ -11,7 +11,7 @@ format:
       - text: |
           <script src="assets/helper.js"></script>
     slide-number: true
-    logo: slides/slides/images/mds-hex-sticker.png
+    logo: slides/images/mds-hex-sticker.png
     chalkboard: {buttons: true}
     preview-links: auto
     scrollable: true

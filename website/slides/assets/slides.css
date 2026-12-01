@@ -254,3 +254,15 @@
 .reveal .img-name .tag { color: #eb6834; font-weight: bold; }
 .reveal .c-blue   { color: #2a78d6; font-weight: bold; }
 .reveal .c-orange { color: #eb6834; font-weight: bold; }
+
+/* Progress line above a step-by-step picture: grey = already seen, orange = the new file. */
+.reveal .file-path { font-size: 22px; text-align: center; color: #8a8880; }
+.reveal .file-path p { margin: 0; }
+.reveal .file-path .now { color: #eb6834; font-weight: bold; }
+
+/* Smaller live code cells, so the output fits under the code. Add .small-code to the slide title. */
+.reveal .small-code .cm-editor { font-size: 0.8em; }
+
+/* Which data validation checklist items a slide covers (lecture 5). */
+.reveal .checklist-line { font-size: 20px; color: #2a78d6; }
+.reveal .checklist-line p { margin: 0 0 4px 0; }
